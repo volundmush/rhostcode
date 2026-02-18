@@ -32,8 +32,8 @@
 
 &INC.LIST #chan_lib=@pemit %#=header(u(FN.SYS_NAME) Channels);@pemit %#=u(FN.COLUMNS_%1);th setq(!,lwhoid(),online);th setq(!,setunion(iter(%0,default(%i0/CATEGORY,Uncategorized),%B,|),,|,|,i),categories);@dolist/inline/delimit | %q<categories>={@pemit %#=separator(%d0);@dolist/inline [filter(FIL.CATEGORY,%0,%b,%b,%d0)]={@attach %!/INC.LIST_%1=%d0}};@pemit %#=footer()
 
-&FN.COLUMNS_MAIN #chan_lib=ansi(confoverride(%#,COLUMN),printf($4-s $3s $-15s $|"-45s $:0:3s/$:0:3s,DBRF,Sta,Name,Description,Cur,Mem))
-&INC.LIST_MAIN #chan_lib=@pemit %#=printf($4-s $3s $-15s $|"-45s $:0:3s/$:0:3s,num(%0),u(FN.PLAYER_STATUS,%0,%#),u(FN.COLORIZE_NAME,%0),default(%0/DESCRIBE,No description.),words(setinter(filterobjid(setr(!,u(GET_VALID_JOINED,%0),mem)),%q<online>)),words(%q<mem>))
+&FN.COLUMNS_MAIN #chan_lib=ansi(confoverride(%#,COLUMN),printf($6-s $3s $-15s $|"-43s $:0:3s/$:0:3s,DBRF,Sta,Name,Description,Cur,Mem))
+&INC.LIST_MAIN #chan_lib=@pemit %#=printf($6-s $3s $-15s $|"-43s $:0:3s/$:0:3s,num(%0),u(FN.PLAYER_STATUS,%0,%#),u(FN.COLORIZE_NAME,%0),default(%0/DESCRIBE,No description.),words(setinter(filterobjid(setr(!,u(GET_VALID_JOINED,%0),mem)),%q<online>)),words(%q<mem>))
 
 &SW.COLOR #chan_lib=@attach #colorizer/INC.ACCOUNT_CHECK;@attach %!/INC.FIND;@attach #inc/VALID.COLOR=%1;@set %q<acc>=CHANINFO.[edit(objid(%q<chan>),:,_)].COLOR:%q<value>;@pemit %#=COLOR CHOSEN for [cname(%q<chan>)]: %q<valueformat>
 
@@ -221,6 +221,10 @@
 @skip isdbref(tag(setr(1,chan)))={@assert/inline isdbref(globalroom())=@pemit %#=ERROR: No global room set!;@assert/inline isdbref(setr(0,create(Channel System,,t)))=@pemit %#=ERROR: Could not create code object: %q0;@set %q0=INDESTRUCTIBLE !NO_COMMAND;@tag/add %q1=%q0;@tel %q0=[globalroom()];@parent %q0=#chan_lib}
 
 @skip isdbref(tag(setr(1,chan_parent)))={@assert/inline isdbref(tag(chan))=@pemit %#=ERROR: No Channel object set!;@assert/inline isdbref(setr(0,create(Channel System Parent,,t)))=@pemit %#=ERROR: Could not create code object %q1: %q0;@set %q0=INDESTRUCTIBLE NO_COMMAND;@tag/add %q1=%q0;@tel %q0=[tag(stor)]}
+
+&LK.MODERATE #chan_parent=t(match(setunion(v(MODERATORS),v(OWNER)),%:))
+&LK.ADMIN #chan_parent=t(match(setunion(v(ADMINS),v(OWNER)),%:))
+&LK.MEMBER #chan_parent=t(match(setunion(v(MEMBERS),v(OWNER)),%:))
 
 @lock/user #chan_parent|TalkLock=LK.TRUE/1
 @lock/user #chan_parent|ModerateLock=LK.GTEBITTYPE/4

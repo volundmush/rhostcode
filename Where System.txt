@@ -11,7 +11,7 @@
 
 &SW.MAIN #where=@pemit %#=header(Where is Everybody);@pemit %#=ansi(confoverride(%#,COLUMN),u(FN.WHERE.COLUMNS));@pemit %#=separator();@dolist/inline sortname(setdiff(iter(setr(0,lwho(0,%#)),objeval(%#,loc(%i0),3)),#-1))={@pemit %#=u(FN.WHERE.ROW,%d0,itemize(iter(filter(FIl.SEES,lcon(%d0/CONNECT),%B,|,%#),cname(%i0),|,|),|))};@pemit %#=footer()
 
-+help/add Community/+where=#who/HLP.WHERE
++help/add Community/+where=#where/HLP.WHERE
 &HLP.WHERE #where=[ansi(hw,+where)]%R%TThe Where Command displays online player characters, grouped by location.
 
 &I_@WHEREIS #hobj=[if(isdbref(tag(where),not(strmatch(first(%m),@where)),1)]

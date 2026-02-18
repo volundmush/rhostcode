@@ -5,8 +5,10 @@
 
 &CMD.SUMMARY #scene=$+summary *:th setq(!,summary,family);@assert/inline isint(setr(!,u(FN.PREPENT,%#),ent))=@pemit %#=Couldn't create Entity: %q<ent>;@attach %!/SW.SUMMARY.MAIN=%0
 
-&CMD.EVENT #scene=$^(?s)(?\:\+)(event|events|upcoming|calendar|schedule)(?\:/(\\S+)?)?(?\: +(.+?))?(?\:=(.*))?$:th setq(!,scene,family);@assert/inline isint(setr(!,u(FN.PREPENT,%#),ent))=@pemit %#=Couldn't create Entity: %q<ent>;@@ @attach #inc/GET_SWITCH=%2,%q<family>;@attach %!/SW.%q<family>.[if(strlen(%3),MAIN,UPCOMING)]=trim(%3),%4
+&CMD.EVENT #scene=$^(?s)(?\:\+)(event|events|upcoming|calendar|schedule)(?\:/(\\S+)?)?(?\: +(.+?))?(?\:=(.*))?$:th setq(!,scene,family);@assert/inline isint(setr(!,u(FN.PREPENT,%#),ent))=@pemit %#=Couldn't create Entity: %q<ent>;@attach #inc/GET_SWITCH=%2,EVENT;@attach %!/SW.%q<family>.[strfirstof(%q<switch>,UPCOMING)]=trim(%3),%4
 @set #scene/CMD.EVENT=regexp
+
+&SWITCHES.EVENT.0 #scene=TAG|UNTAG
 
 @aconnect #scene=th u(FN.PREPENT,%#,1);@force %#=+events
 

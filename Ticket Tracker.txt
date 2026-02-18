@@ -32,7 +32,7 @@
 
 &LIST_TICKETS #tick=th setq(!,sortname(setunion(iter(%1,get(%i0/BUCKET)),,)),buckets);@pemit %#=header(%0);@pemit %#=u(FN.LIST_COLUMNS);@if words(%q<buckets>)={@dolist/inline %q<buckets>={@pemit %#=separator(cname(%d0));@dolist/inline [filter(FIL.BUCKET,%1,%b,%b,%d0)]={@pemit %#=u(FN.LIST_ROW,%d0)}}};@pemit %#=footer()
 
-&INC.BUCKET_DISPLAY #tick=@attach %!/FINDBUCKET=%0,bucket,ADMIN;@attach %!/LIST_TICKETS=All Tickets for: [cname(%q<bucket>)],filterobjid(get(%q<bucket>/TICKETS))
+&INC.BUCKET_DISPLAY #tick=@attach %!/FINDBUCKET=%0,bucket,ADMIN;th setq(!,filterobjid(get(%q<bucket>/TICKETS)),alltickets);@attach %!/LIST_TICKETS=[switch(%1,PENDING,Pending,All)] Tickets for: [cname(%q<bucket>)],switch(%1,PENDING,filter(FIL.STATUS,%q<alltickets>,%b,%b,Pending),%q<alltickets>)
 
 &FIL.STATUS #tick=strmatch(get(%0/STATUS),%1)
 
@@ -104,7 +104,7 @@
 &FN.LIST_COLUMNS #tick=ansi(confoverride(%#,COLUMN),printf($4s $-8s $-15s $-22s $-15s $-11s,ID,Bucket,Owner,Title,Handlers,Due))
 &FN.LIST_ROW #tick=printf($4s $-8s $-15|"s $-22|"s $-15s $-11s,cname(%0),cname(get(%0/BUCKET)),if(isobjid(get(%0/OWNER)),cname(get(%0/OWNER)),get(%0/OWNER_NAME)%B\(Deleted\)),get(%0/TITLE),strfirstof(iter(filterobjid(get(%0/HANDLERS)),cname(%i0),%B,chr(44)%B),---),if(strmatch(get(%0/STATUS),Pending),fancytime(get(%0/DUE),,,$02M/$02D/$y),get(%0/STATUS))[if(u(FN.NEWACTIVITY,%0,%:),ansi(hr,*))])
 
-&SW.TICKET.MAIN #tick=@if strlen(%0)={@attach %!/DISPLAY_TICKET},{@attach %!/LIST_TICKETS=Pending Tickets,filter(FIL.STATUS,u(FN.VISIBLE_TICKETS,%:),%b,%b,Pending)}
+&SW.TICKET.MAIN #tick=@if strlen(%0)={@if isint(%0)={@attach %!/DISPLAY_TICKET},{@attach %!/INC.BUCKET_DISPLAY=%0,Pending}},{@attach %!/LIST_TICKETS=Pending Tickets,filter(FIL.STATUS,u(FN.VISIBLE_TICKETS,%:),%b,%b,Pending)}
 
 &SW.TICKET.ALL #tick=@if strlen(%0)={@attach %!/DISPLAY_TICKET},{@attach %!/LIST_TICKETS=Visible Tickets,u(FN.VISIBLE_TICKETS,%:)}
 

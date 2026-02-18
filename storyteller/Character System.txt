@@ -1,4 +1,4 @@
-@skip isdbref(tag(setr(1,stdata)))={@assert/inline isdbref(globalroom())=@pemit %#=ERROR: No global room set!;@assert/inline isdbref(setr(0,create(Storyteller Character System,,t)))=@pemit %#=ERROR: Could not create code object %q1: %q0;@set %q0=INDESTRUCTIBLE !NO_COMMAND;@tag/add %q1=%q0;@tel %q0=[globalroom()]}
+@skip isdbref(tag(setr(1,stdata)))={@assert/inline isdbref(globalroom())=@pemit %#=ERROR: No global room set!;@assert/inline isdbref(setr(0,create(Storyteller Character System,,t)))=@pemit %#=ERROR: Could not create code object %q1: %q0;@set %q0=INDESTRUCTIBLE !NO_COMMAND;@tag/add %q1=%q0;@tel %q0=[globalroom()];@toggle %q0=PROG}
 
 @@ Config Section
 
@@ -50,14 +50,14 @@
 @@ %0 - target character, %1 - args
 @@ Executes a 'quick bulk set'
 
-&REG_COMMAND #stdata=^(?s)(\S+?)(?:\/(\S+)?)?((?: +(.+?))?(?:=(.*))?)?$
-&FN.COMMAND #stdata=[iter(cmd switch args lhs rhs,setq(!,,%i0))][regmatchi(%0,v(REG_COMMAND),-1 cmd switch args lhs rhs)][setq(!,trim(%q<lhs>),lhs)][setq(!,trim(%q<rhs>),rhs)]
+&REG.COMMAND #stdata=^(?s)(\S+?)(?:\/(\S+)?)?((?: +(.+?))?(?:=(.*))?)?$
+&FN.COMMAND #stdata=[iter(cmd switch args lhs rhs,setq(!,,%i0))][regmatchi(%0,v(REG.COMMAND),-1 cmd switch args lhs rhs)][setq(!,trim(%q<lhs>),lhs)][setq(!,trim(%q<rhs>),rhs)]
 
 &CHECKTARGET #stdata=@if strlen(get(%#/ST.TARGET))={@assert/inline isobjid(setr(!,get(%#/ST.TARGET),target))={@wipe %#/ST.TARGET;@pemit %#=Invalid target! Clearing...};@assert/inline gtebittype(%#,2)=@pemit %#={@wipe %#/ST.TARGET;@pemit %#=Permission denied. Clearing non-self target.}},{th setq(!,%#,target)}
 
 &GATHER #stdata=capnames(iter(lattr(%!/%0.*),after(%i0,.),%b,|))
 
-&CMD.HELPER #stdata=@attach %!/CHECKTARGET;@assert/inline words(setr(!,u(GATHER,%0),options),|)=@pemit %#=Nothing to %0!;@assert/inline strlen(before(%q<lhs>,|))=@pemit %#=What will be set? Choices: [elist(%q<options>,,|)];@attach #inc/PARTIAL=before(%q<lhs>,|),%q<options>,|,option;@attach %!/%0_%q<option>=%q<target>,after(%q<lhs>,|),%q<rhs>
+&CMD.HELPER #stdata=@attach %!/CHECKTARGET;@assert/inline words(setr(!,u(GATHER,%0),options),|)=@pemit %#=Nothing to %0!;@assert/inline strlen(before(%q<lhs>,|))=@pemit %#=What will be set? Choices: [elist(%q<options>,,|)];@attach #inc/PARTIAL=before(%q<lhs>,|),%q<options>,|,option;@attach %!/%0.%q<option>=%q<target>,after(%q<lhs>,|),%q<rhs>
 
 &PCMD.TARGET #stdata=@attach #inc/GET_PLAYER=%q<lhs>,t1;@set %#=ST.TARGET:%q<t1>;@attach %!/CHECKTARGET;@pemit %#=Now targeting: [cname(%q<t1>)]
 &PCMD.QSET #stdata=@attach %!/CHECKTARGET;@attach %!/QUICKSET=%q<target>,%q<args>
@@ -68,6 +68,15 @@
 &PCMD.EXIT #stdata=th setq(!,1,quit);@pemit %#=Exiting menu...
 &PCMD.HELP #stdata=@attach %!/CHECKTARGET;@assert/inline strlen(%q<lhs>)=@pemit %#=Nothing entered to check help of!;@assert/inline words(setr(!,u(GATHER,HELP),hfiles),|)=@pemit %#=No helpfiles to display!;@attach #inc/PARTIAL=%q<lhs>,%q<hfiles>,|,helpfile,helpfile;@pemit %#=%R[header(Character Editor Help: %q<helpfile>)]%R[u(HELP.%q<helpfile>,%q<target>)]%R[footer()]
 &PCMD.LOOK #stdata=@pemit %#=%R[u(HELP.EDITOR)]
+&PCMD.INIT #stdata=@dolist/inline CHECK WIPE SET={@dolist/inline sort(lattr(%!/INIT.%d0.*))=@attach %!/%d0=%0};@pemit %#=Character initialized.
+
+&INIT.WIPE.ATTRIBUTES #stdata=@wipe %0/ST.ATTRIBUTES*
+&INIT.WIPE.SPLATS #stdata=@wipe %0/ST.SPLAT.*
+&INIT.WIPE.TEMPLATE #stdata=@wipe %0/ST.TEMPLATE
+&INIT.WIPE.POOLS #stdata=@wipe %0/ST.RES.*
+
+&INIT.SET.000_TEMPLATE #stdata=@set %0=ST.TEMPLATE:Mortal
+&INIT.SET.ATTRIBUTES #stdata=@set %0=ST.ATTRIBUTES:[iter(u(ATTRIBUTES),%i0~1,|,|)]
 
 &CHELP.TARGET #stdata=[ansi(hw,target <player>)]%R%TChange target being edited.
 &CHELP.QSET #stdata=[ansi(hw,qset <field>=<value>)]%R%TQuick-sets common numeric or text fields. Attributes, Skills, Advantages, etc. Examples: [ansi(hw,qset Willpower=4)] or [ansi(hw,qset Template=Vampire)].%R%T[ansi(hc,NOTICE:)] This editor supports partial matching everywhere it can. Example: [ansi(hw,qs Will=4)] or [ansi(hw,q Tem=Vam)] would also work. Can also set multiple fields at once! Example: [ansi(hw,qset Str=3|Dex=2|Intel=4)]
@@ -84,8 +93,6 @@
 
 &HELP.QSET #stdata=The things you can set using [ansi(hw,qset)] are:%R%R[null([setq(!,sort(trim(squish(u(FN.QUICK,%0,get(%0/ST.TEMPLATE)),|),b,|),i,|,|),full)][setq(!,setunion(iter(%q<full>,after(%i0,~),|,|),,|,|),categories)])][iter(%q<categories>,ansi(hw,capnames(%i0):)%R[columns(trim(squish(iter(%q<full>,if(strmatch(%i1,after(%i0,~)),before(%i0,~)),|,|),|),b,|),25,3,,,,,,,,|,,1)],|,%R%R)]
 
-
-
 &HELP.TEMPLATES #stdata=Your Template is your 'character type'.%R%RTo set it:%R[ansi(hw,qset template=<choice>)]%R%R[ansi(hc,Choices:)]%R[columns(sort(u(TEMPLATES,%0),i,|,|),25,3,,,,,,,,|,,1)]
 
 &HELP.GUIDE #stdata=[ansi(hr,NOTICE:)]%R%TThis file will change depending on how far along you are in chargen!%R%R[strfirstof(u(%!/HELP.GUIDE.[edit(get(%0/ST.TEMPLATE),%b,_)],%0),u(HELP.TEMPLATES,%0))]
@@ -101,56 +108,56 @@
 
 &SW.EDIT #stdata=@if cand(strlen(%0),gtebittype(%#,2))={@attach #inc/GET_PLAYER=%0,t1;@set %#=ST.TARGET:%q<t1>},{@break/inline [cand(isapproved(%#),!gtebittype(%#,2))]=@pemit %#=Permission denied.};@pemit %#=u(HELP.EDITOR);@wait 0.5=@attach %!/SETPROG
 
-&SW.MAIN #stdata=@if strlen(%0)={@assert/inline cor(getconf(%!,SHEETPUBLIC),gtebittype(%#,2))=@pemit %#=Permission denied.;@attach #inc/GET_PLAYER=%0,target},{th setq(!,%:,target)};@assert/inline strlen(setr(!,get(%q<target>/ST.TEMPLATE),template))=@pemit %#=No template set!;@attach %!/SHEET_RENDER=%q<target>,%q<template>,width(%#)
+&SW.MAIN #stdata=@if strlen(%0)={@assert/inline cor(getconf(%!,SHEETPUBLIC),gtebittype(%#,2))=@pemit %#=Permission denied.;@attach #inc/GET_PLAYER=%0,target},{th setq(!,%:,target)};@assert/inline strlen(setr(!,get(%q<target>/ST.TEMPLATE),template))=@pemit %#=No template set!;@attach %!/SHEET.RENDER=%q<target>,%q<template>,width(%#)
 
-&SHEET_DOSTATS #stdata=@if words(%4,|)={@pemit %#=u(FN.SHEET_HEADER,%0,%1,%2,%3);@attach %!/SHEET_RENDERSTATS=%0,%1,%2,%4,strfirstof(%7,1~14~22~24~3 15~29~36~38~2 30~999~60~64~1),%5,%6}
+&SHEET.DOSTATS #stdata=@if words(%4,|)={@pemit %#=u(FN.SHEET_HEADER,%0,%1,%2,%3);@attach %!/SHEET.RENDERSTATS=%0,%1,%2,%4,strfirstof(%7,1~14~22~24~3 15~29~36~38~2 30~999~60~64~1),%5,%6}
 @@ %0, %1, %2 - the usual. %3 - header text, %4 - data, %5 - attribute, %6 color family
 
-&SHEET_RENDER #stdata=
+&SHEET.RENDER #stdata=
 
 &FN.SHEETHEADER #stdata=[space(2)][u(FN.COLOR,%1,BORDER,.)][repeat(u(FN.COLOR,%1,BORDER,-),sub(%2,6),1)][u(FN.COLOR,%1,BORDER,.)]%R[space(1)][u(FN.COLOR,%1,BORDER,/)][center(u(FN.COLOR,%1,TITLE,mudname()),sub(%2,4))][u(FN.COLOR,%1,BORDER,chr(92))]%R[u(FN.SHEET_HEADER,%0,%1,%2)]%R[u(FN.SHEET_TEMPINFO_%1,%0,%1,%2)]
 
 &FN.SHEET_TEMPINFO #stdata=printf(setr(!,$1.&:[u(FN.COLOR,%1,BORDER,|)]:s,col) $-|"[floor(fdiv(sub(%2,3),2))]s  $-|"[floor(fdiv(sub(%2,3),2))]s%q<col>,%R,u(FN.INFOCOLUMN,%0,%1,%2,%3),u(FN.INFOCOLUMN,%0,%1,%2,%4),%R)
 
-&FN.INFOCOLUMN #stdata=privatize(1,setq(!,lmax(iter(%3,strlen(elementsmux(%i0,2,~)),|,%b)),colwidth)[iter(%3,rjust(u(FN.COLOR,%1,TEXTHEAD,elementsmux(%i0,2,~)),%q<colwidth>)[u(FN.COLOR,%1,COLON,:)]%B[u(FN.COLOR,%1,TEXTFIELD,capnames(strfirstof(switch(elementsmux(%i0,1,~),*_*,u(FN.INFOCOLUMN_[before(elementsmux(%i0,1,~),_)],%0,%1,%2,after(elementsmux(%i0,1,~),_)),u(FN.INFOCOLUMN_[elementsmux(%i0,1,~)],%0,%1,%2)),elementsmux(%i0,3,~))))],|,%R)])
+&FN.INFOCOLUMN #stdata=privatize(1,setq(!,lmax(iter(%3,strlen(elementsmux(%i0,2,~)),|,%b)),colwidth)[iter(%3,rjust(u(FN.COLOR,%1,TEXTHEAD,elementsmux(%i0,2,~)),%q<colwidth>)[u(FN.COLOR,%1,COLON,:)]%B[u(FN.COLOR,%1,TEXTFIELD,strfirstof(switch(elementsmux(%i0,1,~),*_*,u(FN.INFOCOLUMN_[before(elementsmux(%i0,1,~),_)],%0,%1,%2,after(elementsmux(%i0,1,~),_)),u(FN.INFOCOLUMN_[elementsmux(%i0,1,~)],%0,%1,%2)),elementsmux(%i0,3,~)))],|,%R)])
 
 &FN.INFOCOLUMN_NAME #stdata=cname(%0)
 &FN.INFOCOLUMN_SEX #stdata=default(%0/SEX,???)
 &FN.INFOCOLUMN_ADVANTAGES #stdata=get_kv(get(%0/ST.ADVANTAGES),%3,0)
-&FN.INFOCOLUMN_SPLAT #stdata=get(%0/ST.SPLAT_%3)
+&FN.INFOCOLUMN_SPLAT #stdata=get(%0/ST.SPLAT.%3)
 
 &FIL.SHOULDSHOW #stdata=t(lmax(edit(after(%0,~),~,%b)))
 &FIL.STRLEN #stdata=cand(gte(strlen(before(%0,~)),%1),lte(strlen(before(%0,~)),%2))
 
-&SHEET_HEADER #stdata=@pemit %#=u(FN.SHEETHEADER,%0,%1,%2)
+&SHEET.HEADER #stdata=@pemit %#=u(FN.SHEETHEADER,%0,%1,%2)
 
-&SHEET_FOOTER #stdata=@pemit %#=u(FN.SHEETFOOTER,%0,%1,%2)
+&SHEET.FOOTER #stdata=@pemit %#=u(FN.SHEETFOOTER,%0,%1,%2)
 
 &FN.SHEETFOOTER #stdata=[u(FN.SHEET_HEADER,%0,%1,%2)]%R%B[u(FN.COLOR,%1,BORDER,chr(92))]%B[center(u(FN.GETSERIES,%0,%1,%2),sub(%2,6))]%B[u(FN.COLOR,%1,BORDER,/)]%R[space(2)][u(FN.COLOR,%1,BORDER,')][repeat(u(FN.COLOR,%1,BORDER,-),sub(%2,6),1)][u(FN.COLOR,%1,BORDER,')]
 
 &FN.GETSERIES #stdata=
 
-&SHEET_RENDERSTATS #stdata=@dolist/inline %4={@if words(setr(!,filter(FIL.STRLEN,%3,|,|,elementsmux(%d0,1,~),elementsmux(%d0,2,~)),printing),|)={@pemit %#=printf(setr(!,$1.&:[u(FN.COLOR,%1,BORDER,|)]:s,col)$-|"[sub(%2,2)]s%q<col>,%R,columns(iter(%q<printing>,u(FN.FORMAT_STAT,%0,%1,%2,before(%i0,~),elementsmux(after(%i0,~),1,~),elementsmux(after(%i0,~),2,~),elementsmux(%d0,3,~),%5,elementsmux(after(%i0,~),3,~),%6),|,|),elementsmux(%d0,4,~),elementsmux(%d0,5,~),l,0,0,,,,1,|,,1),%R)}}
+&SHEET.RENDERSTATS #stdata=@dolist/inline %4={@if words(setr(!,filter(FIL.STRLEN,%3,|,|,elementsmux(%d0,1,~),elementsmux(%d0,2,~)),printing),|)={@pemit %#=printf(setr(!,$1.&:[u(FN.COLOR,%1,BORDER,|)]:s,col)$-|"[sub(%2,2)]s%q<col>,%R,columns(iter(%q<printing>,u(FN.FORMAT_STAT,%0,%1,%2,before(%i0,~),elementsmux(after(%i0,~),1,~),elementsmux(after(%i0,~),2,~),elementsmux(%d0,3,~),%5,elementsmux(after(%i0,~),3,~),%6),|,|),elementsmux(%d0,4,~),elementsmux(%d0,5,~),l,0,0,,,,1,|,,1),%R)}}
 @@ %0, %1, %2 - the usual. %3 - input to be filtered and displayed. %4 - format strings. %5 - attribute source, %6 - color family
 
-&SHEET_SPECIALTIES #stdata=@if words(setr(!,get(%0/ST.SPECIALTIES),spec),|)={@pemit %#=u(FN.SHEET_HEADER,%0,%1,%2,Specialties);@attach %!/SHEET_RENDERSTATS=%0,%1,%2,%q<spec>,1~14~22~24~3 15~29~36~38~2 30~999~60~64~1,ST.SPECIALTIES,SPECIALTY}
+&SHEET.SPECIALTIES #stdata=@if words(setr(!,get(%0/ST.SPECIALTIES),spec),|)={@pemit %#=u(FN.SHEET_HEADER,%0,%1,%2,Specialties);@attach %!/SHEET.RENDERSTATS=%0,%1,%2,%q<spec>,1~14~22~24~3 15~29~36~38~2 30~999~60~64~1,ST.SPECIALTIES,SPECIALTY}
 
-&SHEET_MERFLAW #stdata=@if words(setr(!,sort(lattr(%0/ST.%3.*)),attrs),|)={@pemit %#=u(FN.SHEET_HEADER,%0,%1,%2,capnames(%3));@dolist/inline %q<attrs>={@pemit %#=u(FN.SHEET_SECTION,%0,%1,%2,capnames(elementsmux(%d0,2,.)));@attach %!/SHEET_RENDERSTATS=%0,%1,%2,get(%0/%d0),1~14~22~24~3 15~9999~36~38~2,ST.%3,%4}}
+&SHEET.MERFLAW #stdata=@if words(setr(!,sort(lattr(%0/ST.%3.*)),attrs),|)={@pemit %#=u(FN.SHEET_HEADER,%0,%1,%2,capnames(%3));@dolist/inline %q<attrs>={@pemit %#=u(FN.SHEET_SECTION,%0,%1,%2,capnames(elementsmux(%d0,2,.)));@attach %!/SHEET.RENDERSTATS=%0,%1,%2,get(%0/%d0),1~14~22~24~3 15~9999~36~38~2,ST.%3,%4}}
 
-&SHEET_MERITS #stdata=@attach %!/SHEET_MERFLAW=%0,%1,%2,MERITS,Merit
-&SHEET_FLAWS #stdata=@attach %!/SHEET_MERFLAW=%0,%1,%2,FLAWS,Flaw
+&SHEET.MERITS #stdata=@attach %!/SHEET.MERFLAW=%0,%1,%2,MERITS,Merit
+&SHEET.FLAWS #stdata=@attach %!/SHEET.MERFLAW=%0,%1,%2,FLAWS,Flaw
 
-&FN.SHEET_ATTRIBUTES #stdata=trim(iter(u(ATTRIBUTES_%3),u(FN.FORMAT_STAT,%0,%1,%2,%i0,get_kv(get(%0/ST.ATTRIBUTES),%i0,0),0,%4,ST.ATTRIBUTES,ST.ATTRIBUTES.TAGGED,ATTRIBUTE),|,%R),b,%r)
+&FN.SHEET_ATTRIBUTES #stdata=trim(iter(u(ATTRIBUTES.%3),u(FN.FORMAT_STAT,%0,%1,%2,%i0,get_kv(get(%0/ST.ATTRIBUTES),%i0,0),0,%4,ST.ATTRIBUTES,ST.ATTRIBUTES.TAGGED,ATTRIBUTE),|,%R),b,%r)
 @@ %0 - owner dbref, %1 - owner template, %2 - owner's width (unused), %3 - category (physical, social, mental, etc), %4 width to format to.
 
-&SHEET_ATTRIBUTES #stdata=@pemit %#=u(FN.SHEET_TRIPLE_HEADER,%0,%1,%2,Physical Attributes,Social Attributes,Mental Attributes);th setq(!,floor(fdiv(sub(%2,4),3)),col1);th setq(!,ceil(fdiv(sub(%2,4),3)),col2);th setq(!,ceil(fdiv(sub(%2,4),3)),col3);@pemit %#=u(FN.SHEET_TRIPLE_COLUMNS,%0,%1,%2,u(FN.SHEET_ATTRIBUTES,%0,%1,%2,Physical,sub(%q<col1>,1)),u(FN.SHEET_ATTRIBUTES,%0,%1,%2,Social,sub(%q<col2>,1)),u(FN.SHEET_ATTRIBUTES,%0,%1,%2,Mental,sub(%q<col3>,1)),%q<col1>,%q<col2>,%q<col3>)
+&SHEET.ATTRIBUTES #stdata=@pemit %#=u(FN.SHEET_TRIPLE_HEADER,%0,%1,%2,Physical Attributes,Social Attributes,Mental Attributes);th setq(!,floor(fdiv(sub(%2,4),3)),col1);th setq(!,ceil(fdiv(sub(%2,4),3)),col2);th setq(!,ceil(fdiv(sub(%2,4),3)),col3);@pemit %#=u(FN.SHEET_TRIPLE_COLUMNS,%0,%1,%2,u(FN.SHEET_ATTRIBUTES,%0,%1,%2,Physical,sub(%q<col1>,1)),u(FN.SHEET_ATTRIBUTES,%0,%1,%2,Social,sub(%q<col2>,1)),u(FN.SHEET_ATTRIBUTES,%0,%1,%2,Mental,sub(%q<col3>,1)),%q<col1>,%q<col2>,%q<col3>)
 
 &FN.RENDER_WORDLIST #stdata=iter(%3,u(FN.COLOR,%1,%4_NAME,before(%i0,~))[if(gt(after(%i0,~),1),%B\([after(%i0,~)]\))],|,|)
 
-&SHEET_RENDERWORDS #stdata=th setq(!,u(FN.RENDER_WORDLIST,%0,%1,%2,%3,%5),wordlist);@dolist/inline %4={@if words(setr(!,filter(FIL.STRLEN,%q<wordlist>,|,|,elementsmux(%d0,1,~),elementsmux(%d0,2,~)),printing),|)={@pemit %#=printf(setr(!,$1.&:[u(FN.COLOR,%1,BORDER,|)]:s,col)$-|"[sub(%2,2)]s%q<col>,%R,columns(%q<printing>,elementsmux(%d0,4,~),elementsmux(%d0,5,~),l,0,0,,,,1,|,,1),%R)}}
+&SHEET.RENDERWORDS #stdata=th setq(!,u(FN.RENDER_WORDLIST,%0,%1,%2,%3,%5),wordlist);@dolist/inline %4={@if words(setr(!,filter(FIL.STRLEN,%q<wordlist>,|,|,elementsmux(%d0,1,~),elementsmux(%d0,2,~)),printing),|)={@pemit %#=printf(setr(!,$1.&:[u(FN.COLOR,%1,BORDER,|)]:s,col)$-|"[sub(%2,2)]s%q<col>,%R,columns(%q<printing>,elementsmux(%d0,4,~),elementsmux(%d0,5,~),l,0,0,,,,1,|,,1),%R)}}
 @@ %0, %1, %2 - the usual. %3 - input to be filtered and displayed. %4 - format strings. %5 - color family
 
-&FN.COLOR #stdata=ansi(strfirstof(u(%0_%1),u(DEFAULT_%1),n),%2)
+&FN.COLOR #stdata=ansi(strfirstof(u(COLOR.%1.%0),u(COLOR.%1.DEFAULT),n),%2)
 
 &FN.SHEET_SECTION #stdata=wrap([u(FN.COLOR,%1,SECTION_BORDER,====)][u(FN.COLOR,%1,SECTION_NAME,%3)][u(FN.COLOR,%1,SECTION_BORDER,====)],sub(%2,2),center,u(FN.COLOR,%1,BORDER,|),u(FN.COLOR,%1,BORDER,|))
 
@@ -167,24 +174,25 @@
 @@ %0 - owner dbref, %1 - owner template, %2 - owner's width (unused), %3 - stat name, %4 - stat value, %5 - stat modifier, %6 - width to print to. %7 - attr which contains stat. %8 If provided, attr to check for tags against. If not provided, tags are disabled. %9 - color family for <family>_FILL, _NAME, and _DOTS
 
 @@ Styling
-&DEFAULT_BORDER #stdata=
-&DEFAULT_STAT_FILL #stdata=
-&DEFAULT_STAT_NAME #stdata=
-&DEFAULT_STAT_DOTS #stdata=
-&DEFAULT_HEADER_NAME #stdata=
-&DEFAULT_HEADER_BORDER #stdata=
-&DEFAULT_SECTION_NAME #stdata=
-&DEFAULT_SECTION_BORDER #stdata=
+&COLOR.BORDER.DEFAULT #stdata=
+&COLOR.STAT_FILL.DEFAULT #stdata=
+&COLOR.STAT_NAME.DEFAULT #stdata=
+&COLOR.STAT_DOTS.DEFAULT #stdata=
+&COLOR.HEADER_NAME.DEFAULT #stdata=
+&COLOR.HEADER_BORDER.DEFAULT #stdata=
+&COLOR.SECTION_NAME.DEFAULT #stdata=
+&COLOR.SECTION_BORDER.DEFAULT #stdata=
+
 
 @@ Resources system
 &RESOURCES #stdata=
 
-&FIL.RESHAVE #stdata=t(u(RES_%0.MAX,%1))
+&FIL.RESHAVE #stdata=t(u(RES.%0.MAX,%1))
 
 &FN.RESOURCES #stdata=filter(FIL.RESHAVE,v(RESOURCES),|,|,%0)
-&FIL.RESTYPE #stdata=strmatch(v(RES_%0.TYPE),%1)
+&FIL.RESTYPE #stdata=strmatch(v(RES.%0.TYPE),%1)
 &FN.RESFILTER #stdata=filter(FIL.RESTYPE,u(FN.RESOURCES,%0),|,|,%1)
 
-&FN.CURRENT_RESOURCE #stdata=min(default(%0/ST.RES_%1.CURRENT,0),sub(u(RES_%1.MAX,%0),u(FN.COMMITTED,%0,%1)))
+&FN.CURRENT_RESOURCE #stdata=min(default(%0/ST.RES.%1.CURRENT,0),sub(u(RES.%1.MAX,%0),u(FN.COMMITTED,%0,%1)))
 
-&FN.FORMAT_RESOURCES #stdata=iter(u(FN.RESFILTER,%0,%1),rjust(%i0: [rjust(add(u(FN.CURRENT_RESOURCE,%0,%i0),0),3)]/[u(RES_%i0.MAX,%0)],switch(%1,Pool,21,Channel,19,Track,19,21)),|,%R)
+&FN.FORMAT_RESOURCES #stdata=iter(u(FN.RESFILTER,%0,%1),rjust(%i0: [rjust(add(u(FN.CURRENT_RESOURCE,%0,%i0),0),3)]/[u(RES.%i0.MAX,%0)],switch(%1,Pool,21,Channel,19,Track,19,21)),|,%R)

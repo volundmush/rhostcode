@@ -61,13 +61,13 @@ MIT License. In short, go nuts, but give credit where credit is due. See the inc
 * **WHO AND WHERE:** A Who and Where command is provided that integrates with many other systems. Don't like how Who looks? Change it with DynamicData strings!
 
 * **FRIEND / WATCHFOR:** A Friends/watch list lets players keep track of their friends and alert them when they connect or disconnect.
+*
+* **IDLE SWEEPER:** Give it a destination, a run interval, and an idle limit, and this will keep the grid clear of idlers.
 
 ## PLANNED FEATURES
 These aren't in yet, but will be soon.
 
 * **LOGIN TRACKER:** If installed, the Login Tracker records IP addresses and times of every login attempt, helping players and admin keep an eye out for suspicious activity.
-
-* **IDLE SWEEPER:**: Give it a destination, a run interval, and an idle limit, and this will keep the grid clear of idlers.
 
 * **POLL SYSTEM:** Hold global polls that can accept given options and allow for 'Other' field answers.
 
@@ -99,7 +99,7 @@ These instructions written on 7/9/2024 for Rhost 4.4.2. Rhost's default settings
 * B1: If you're planning on using the roleplay logger or other amenities that need MySQL, enable it.
 * 27: Enable Websockets.
 * B6: LBUF size. Option 4 (32K) is recommended. our codesuite.conf already includes the recommended output_limit
-* B4: You don't have to enable SQLite support, but it can be handy to have.
+* B4: Enable SQLite support.
 
 #### Compile!
 `[r]un` the compile and use `make links` when prompted.
