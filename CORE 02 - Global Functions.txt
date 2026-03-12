@@ -20,7 +20,7 @@
 
 &GFN.SORTNAME #gfun=sortby(#lambda/[lit([comp(lcstr(name(%0)),lcstr(name(%1)))])],%0,if(strlen(%1),%1,%B),if(strlen(%2),%2,%B))
 
-&GFN.GETALIAS #gfun=switch(type(%0),EXIT,if(strfirstof(%1,1),elementsmux(fullname(%0),2,;),after(fullalias(%0),chr(59))),PLAYER,get(%0/ALIAS),if(strlen(%2),get(%0/%2)))
+&GFN.GETALIAS #gfun=switch(type(%0),EXIT,if(strfirstof(%1,1),elementsmux(fullname(%0),2,;),after(fullalias(%0),chr(59))),PLAYER,get(%0/ALIAS),if(strlen(%2),stripansi(get(%0/%2))))
 @@ %0 - dbref, %1 - full alias if exit. %2 - custom attribute
 
 &GFN.ALNAME #gfun=name(%0)[if(strlen(getalias(%0)),%b[chr(40)][getalias(%0)][chr(41)])]
@@ -228,4 +228,3 @@
 @@ %0 - message, %1 - recipient, %2 - source, %3+, extra arguments?
 
 @startup #gfun=@attach #inc/REGISTER_FUNCTIONS
-

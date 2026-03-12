@@ -1,0 +1,10 @@
+@skip isdbref(tag(setr(1,decomp)))={@assert/inline isdbref(globalroom())=@pemit %#=ERROR: No master room set!;@assert/inline isdbref(setr(0,create(Decomp System,,t)))=@pemit %#=ERROR: Could not create code object %q1: %q0;@set %q0=INDESTRUCTIBLE !NO_COMMAND;@tag/add %q1=%q0;@tel %q0=globalroom()}
+
+&CMD.DECOMP #decomp=$^(?s)(?\:\+)(decomp)(?\:/(\\S+)?)?(?\: +(.+?))?(?\:=(.*))?$:@attach #inc/GET_SWITCH=%2;@attach %!/SW.[strfirstof(%q<switch>,MAIN)]=%3,%4
+@set #decomp/CMD.DECOMP=regexp
+
+@@ The way that this works is by iterating through every single code object in the globalroom() and calling a routine on it.
+&SW.MAIN #decomp=@attach #inc/GET_PLAYER=%0,t1;@pemit %#=@@ Decompile: [name(%q<t1>)];@dolist/inline/nobreak filter(#lambda/[lit(hasattrp(%0/DECOMP))],lcon(globalroom()))={@attach/target %d0/DECOMP=%q<t1>,%#}
+
++help/add Character/+decomp=#decomp/HLP.DECOMP
+&HLP.DECOMP #decomp=[ansi(hw,+decomp <player>)]%R%RDisplays the commands needed to (mostly) re-create a character. This is [ansi(hr,very spammy)].

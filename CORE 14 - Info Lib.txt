@@ -43,6 +43,7 @@
 &INFO.ATTR #info_lib=INFO
 &INFO.NAME #info_lib=Info
 &INFO.CMD #info_lib=+INFO
+&INFO.DECOMP #info_lib=1
 
 &INFO.ADMIN #info_lib=gtebittype(%0,4)
 
@@ -97,3 +98,5 @@
 &DO_REPORT #info_lib=@if strmatch(num(%0),num(%1))={@pemit %0=%2},{@pemit %1=[ansi(hw,By)] [cname(%0)]: %2;@pemit %0=[ansi(hw,For)] [cname(%1)]: %2}
 
 &REPORT #info_lib=@attach %!/DO_REPORT=%0,%1,[ansi(c,v(INFO.CMD):)] [v(INFO.NAME)] File '%2': %3
+
+&DECOMP #info_lib=@assert/inline u(%!/INFO.DECOMP,%0,%1);@assert/inline t(words(setr(!,u(FN.ATTRS,%0),attrs)));@pemit %1=@@ [v(INFO.NAME)] Section;@dolist/inline/nobreak %q<attrs>={@pemit %1=[v(INFO.CMD_SHORT)]/set [name(%0)]/[get(%0/%d0.NAME)]=[translate(get(%0/%d0.BODY),p)];@if strlen(setr(!,get(%0/%d0.SUMMARY),summary))=@pemit %1=[v(INFO.CMD_SHORT)]/summary [name(%0)]/[get(%0/%d0.NAME)]=[translate(get(%0/%d0.SUMMARY),p)];@if hasattr(%0/%d0.ORDER)=@pemit %1=[v(INFO.CMD_SHORT)]/order [name(%0)]/[get(%0/%d0.NAME)]=[get(%0/%d0.ORDER)];@attach %!/DECOMP.EXTRA=%0,%1,%d0}}

@@ -33,7 +33,10 @@
 &INC.LIST #chan_lib=@pemit %#=header(u(FN.SYS_NAME) Channels);@pemit %#=u(FN.COLUMNS_%1);th setq(!,lwhoid(),online);th setq(!,setunion(iter(%0,default(%i0/CATEGORY,Uncategorized),%B,|),,|,|,i),categories);@dolist/inline/delimit | %q<categories>={@pemit %#=separator(%d0);@dolist/inline [filter(FIL.CATEGORY,%0,%b,%b,%d0)]={@attach %!/INC.LIST_%1=%d0}};@pemit %#=footer()
 
 &FN.COLUMNS_MAIN #chan_lib=ansi(confoverride(%#,COLUMN),printf($6-s $3s $-15s $|"-43s $:0:3s/$:0:3s,DBRF,Sta,Name,Description,Cur,Mem))
-&INC.LIST_MAIN #chan_lib=@pemit %#=printf($6-s $3s $-15s $|"-43s $:0:3s/$:0:3s,num(%0),u(FN.PLAYER_STATUS,%0,%#),u(FN.COLORIZE_NAME,%0),default(%0/DESCRIBE,No description.),words(setinter(filterobjid(setr(!,u(GET_VALID_JOINED,%0),mem)),%q<online>)),words(%q<mem>))
+
+&Q.SELECT.CHANNEL_ACTIVE_SCENES #chan_lib=SELECT s.scene_id FROM channel AS c LEFT JOIN scene AS s ON c.scene_id=s.scene_id WHERE c.channel_objid=? AND s.scene_status=? ORDER BY scene_id
+
+&INC.LIST_MAIN #chan_lib=@pemit %#=printf($6-s $3s $-15s $|"-43s $:0:3s/$:0:3s,num(%0),u(FN.PLAYER_STATUS,%0,%#),u(FN.COLORIZE_NAME,%0),[if(cand(isdbref(tag(scene)),setr(!,mysql(SELECT.CHANNEL_ACTIVE_SCENES,objid(%0),1),logged)),[chr(91)]Logged: [ansi(hg,%q<logged>)][chr(93)]%B-%B)][default(%0/DESCRIBE,No description.)],words(setinter(filterobjid(setr(!,u(GET_VALID_JOINED,%0),mem)),%q<online>)),words(%q<mem>))
 
 &SW.COLOR #chan_lib=@attach #colorizer/INC.ACCOUNT_CHECK;@attach %!/INC.FIND;@attach #inc/VALID.COLOR=%1;@set %q<acc>=CHANINFO.[edit(objid(%q<chan>),:,_)].COLOR:%q<value>;@pemit %#=COLOR CHOSEN for [cname(%q<chan>)]: %q<valueformat>
 

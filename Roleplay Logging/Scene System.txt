@@ -33,7 +33,13 @@
 
 
 @@ SCENE section
-&SWITCHES.SCENE.0 #scene=CREATE|TITLE|PITCH|OUTCOME|START|PAUSE|FINISH|TAG|UNTAG|SCHEDULE|RESCHEDULE|UNDO|REDO|EDIT|UPCOMING|OLD|ROLE|WITH|RECALL|LAST|CAPACITY|DELETE
+&SWITCHES.SCENE.0 #scene=CREATE|TITLE|PITCH|OUTCOME|START|PAUSE|FINISH|TAG|UNTAG|SCHEDULE|RESCHEDULE|UNDO|REDO|EDIT|UPCOMING|OLD|ROLE|WITH|RECALL|LAST|CAPACITY|DELETE|CONFIG
+
+&SW.SCENE.CONFIG #scene=@attach #inc/CONFIG=%0,trim(%1),%!
+
+&CONFIG.URL.DESC #scene=The URL to display for this scene. It will replace <id> with the scene ID.
+&CONFIG.URL.DEFAULT #scene=http://changethis.derp/scene/<id>
+&CONFIG.URL.TYPE #scene=WORD
 
 &Q.SELECT.SCENE_VIEW #scene=SELECT ! FROM scene_view WHERE scene_id=?
 
@@ -54,7 +60,7 @@
 
 &Q.SELECT.SCENE_PLOTS #scene=SELECT plot_id FROM scene_plot WHERE scene_id=?
 
-&INC.SCENE.DISPLAY #scene=@attach %!/FINDSCENE=%0,scene;@pemit %#=header(Scene %q<scene>: '%q<sname>');@pemit %#=[ansi(hw,rjust(Status:,15))]%B[mysql(SELECT.SCENE_VIEW,scene_status_name,%q<scene>)];@dolist/inline Created Scheduled Started Finished Activity={@if isint(setr(!,mysql(SELECT.SCENE_VIEW,scene_date_[lcstr(%d0)]_secs,%q<scene>),timestamp))={@pemit %#=[ansi(hw,rjust(%d0 Date:,15))]%b[fancytime(%q<timestamp>)]}};@dolist/inline Pitch Outcome={@if strlen(setr(!,mysql(SELECT.SCENE,scene_[lcstr(%d0)],%q<scene>),text))={@pemit %#=separator(%d0);@pemit %#=%q<text>}};@if words(setr(!,mysql2(SELECT.PARTICIPANTS,%q<scene>),data),|)={@pemit %#=subheader(Players);@pemit %#=ansi(confoverride(%#,COLUMN),u(FN.SCENE_PLAYERS.COLUMN));@dolist/inline/delimit | %q<data>={@pemit %#=u(FN.SCENE_PLAYERS.ROW,%d0)}};@if words(setr(!,mysql(SELECT.SCENE_PLOTS,%q<scene>),plots))={@pemit %#=subheader(Related Plots);@pemit %#=ansi(confoverride(%#,COLUMN),u(FN.PLOT.COLUMNS));@dolist/inline %q<plots>={@pemit %#=u(FN.PLOT.ROW,%d0)}};@pemit %#=footer()
+&INC.SCENE.DISPLAY #scene=@attach %!/FINDSCENE=%0,scene;@pemit %#=header(Scene %q<scene>: '%q<sname>');@pemit %#=[ansi(hw,rjust(Status:,15))]%B[mysql(SELECT.SCENE_VIEW,scene_status_name,%q<scene>)];@dolist/inline Created Scheduled Started Finished Activity={@if isint(setr(!,mysql(SELECT.SCENE_VIEW,scene_date_[lcstr(%d0)]_secs,%q<scene>),timestamp))={@pemit %#=[ansi(hw,rjust(%d0 Date:,15))]%b[fancytime(%q<timestamp>)]}};@dolist/inline Pitch Outcome={@if strlen(setr(!,mysql(SELECT.SCENE,scene_[lcstr(%d0)],%q<scene>),text))={@pemit %#=separator(%d0);@pemit %#=%q<text>}};@pemit %#=[ansi(hw,rjust(URL:,15))]%b[edit(getconf(%!,URL),<id>,%q<scene>)];@if words(setr(!,mysql2(SELECT.PARTICIPANTS,%q<scene>),data),|)={@pemit %#=subheader(Players);@pemit %#=ansi(confoverride(%#,COLUMN),u(FN.SCENE_PLAYERS.COLUMN));@dolist/inline/delimit | %q<data>={@pemit %#=u(FN.SCENE_PLAYERS.ROW,%d0)}};@if words(setr(!,mysql(SELECT.SCENE_PLOTS,%q<scene>),plots))={@pemit %#=subheader(Related Plots);@pemit %#=ansi(confoverride(%#,COLUMN),u(FN.PLOT.COLUMNS));@dolist/inline %q<plots>={@pemit %#=u(FN.PLOT.ROW,%d0)}};@pemit %#=footer()
 
 &SW.SCENE.MAIN #scene=@if isint(%0)={@attach %!/INC.SCENE.DISPLAY},{@attach #inc/GET_PLAYER=strfirstof(%0,%#),t1;@attach %!/LIST.SCENES=[if(strmatch(%q<t1>,%:),Your,cname(%q<t1>)'s)] Incomplete Scenes,mysql(SELECT.SCENES_OF,%q<t1>,<3)}
 
@@ -105,7 +111,7 @@
 &Q.SELECT.SCENE #scene=SELECT ! FROM scene WHERE scene_id=? AND scene_status >= 0
 &Q.SELECT.SCENE_DELETED #scene=SELECT ! FROM scene WHERE scene_id=?
 
-&FINDSCENE #scene=@assert/inline strlen(%0)=@pemit %#=No Scene ID entered!;@assert isint(%0)=@pemit %#=That's not a Scene ID!;@assert/inline isint(setr(!,mysql(SELECT.SCENE[if(%2,_DELETED)],scene_id,%0),%1))=@pemit %#=That isn't a valid scene ID!;th setq(!,mysql(SELECT.SCENE,scene_title,%0),sname);
+&FINDSCENE #scene=@assert/inline strlen(%0)=@pemit %#=No Scene ID entered!;@assert isint(%0)=@pemit %#=That's not a Scene ID!;@assert/inline isint(setr(!,mysql(SELECT.SCENE[if(%2,_DELETED)],scene_id,%0),%1))=@pemit %#=That isn't a valid scene ID!;th setq(!,mysql(SELECT.SCENE,scene_title,%0),sname);th setq(!,mysql(SELECT.SCENE,scene_status,%0),sstatus);
 
 &Q.SELECT.ACTOR.TYPE #scene=SELECT actor_type FROM actor WHERE scene_id=? AND entity_id=?
 
@@ -115,9 +121,9 @@
 
 &TRG.SCENE_AUTOPAUSE #scene=@dolist/inline [mysql(SELECT scene_id FROM scene WHERE scene_status=1 AND scene_date_activity < NOW() - INTERVAL 90 MINUTE)]={@attach #inc/DOSQL=UPDATE.SCENE,scene_status,2,%d0;@attach %!/MSG_SCENE=%d0,0,,The scene has been auto-paused for inactivity.};@wait 300=@trigger %!/TRG.SCENE_AUTOPAUSE
 
-&STATUSCHANGE #scene=@attach %!/FINDSCENE=%0,scene;@attach %!/CANCONTROL;@attach #inc/DOSQL=UPDATE.SCENE,scene_status,%1,%q<scene>;@pemit %#=Scene %q<scene>: '%q<sname>' has been marked: %2!;@attach %!/MSG_SCENE=%q<scene>,,lcon(%l,LISTEN,,,1),Scene has been %2 by $you()!;@if eq(1,%1)={@set %l=GAME.SCENE:%q<scene>},{@set %l=GAME.SCENE:}
+&STATUSCHANGE #scene=@attach %!/FINDSCENE=%0,scene;@attach %!/CANCONTROL;@break/inline cand(eq(%q<sstatus>,3),!eq(%q<scene>,%3))=@pemit %#=Scene %q<scene> is already finished. To force resume you must use [ansi(hw,+log/start %q<scene>=%q<scene>)];@attach #inc/DOSQL=UPDATE.SCENE,scene_status,%1,%q<scene>;@pemit %#=Scene %q<scene>: '%q<sname>' has been marked: %2!;@attach %!/MSG_SCENE=%q<scene>,,lcon(%l,LISTEN,,,1),Scene has been %2 by $you()!;@if eq(1,%1)={@set %l=GAME.SCENE:%q<scene>},{@set %l=GAME.SCENE:}
 
-&SW.SCENE.START #scene=@attach %!/STATUSCHANGE=%0,1,started;@if isdbref(tag(radio))={@attach %!/MSG_SCENE=%q<scene>,,lcon(%l,LISTEN,,,1),Remember to [ansi(hw,+radio/log <freq>=%q<scene>)] all desired radio channels!}
+&SW.SCENE.START #scene=@attach %!/STATUSCHANGE=%0,1,started,%1;@if isdbref(tag(radio))={@attach %!/MSG_SCENE=%q<scene>,,lcon(%l,LISTEN,,,1),Remember to [ansi(hw,+radio/log <freq>=%q<scene>)] all desired radio channels!}
 &SW.SCENE.PAUSE #scene=@attach %!/STATUSCHANGE=%0,2,paused
 &SW.SCENE.FINISH #scene=@attach %!/STATUSCHANGE=%0,3,finished
 

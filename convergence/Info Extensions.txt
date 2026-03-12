@@ -16,6 +16,8 @@
 
 &FN.RENDER_VIEW_FILENAME #abi_info=[if(setr(!,get(%0/%1.VALUE),val),[chr(40)][if(gt(%q<val>,0),ansi(hg,+%q<val>),ansi(hr,-%q<val>))][chr(41)]%B)][u(parent(%!)/FN.RENDER_VIEW_FILENAME,%0,%1)]
 
+&DECOMP.EXTRA #abi_info=@if t(get(%0/%2.VALUE))=@pemit %1=[v(INFO.CMD_SHORT)]/value [name(%0)]/[get(%0/%d0.NAME)]=[get(%0/%2.VALUE)]
+
 &CMD.RESOURCE #res_info=$^(?s)(?\:\+)(res|resource)(?\:/(\\S+)?)?(?\: +(.+?))?(/(.+?)?)?(?\:=(.*))?$:@attach %!/DO_INFO
 @set #res_info/CMD.RESOURCE=regexp
 
@@ -53,6 +55,7 @@
 &INFO.NAME #ext_info=Extra
 &INFO.PLURAL #ext_info=Extra Data
 &INFO.CMD #ext_info=+EXTRA
+&INFO.CMD_SHORT #ext_info=+ext
 &INFO.LOCKAPPROVE #ext_info=
 
 &CMD.APPLICATION #app_info=$^(?s)(?\:\+)(app|application)(?\:/(\\S+)?)?(?\: +(.+?))?(/(.+?)?)?(?\:=(.*))?$:@attach %!/DO_INFO

@@ -13,6 +13,7 @@
 &INFO.CMD #rdesc=+RDESC
 &INFO.CMD_SHORT #rdesc=+rdesc
 &INFO.INIT #rdesc=
+&INFO.NODECOMP #rdesc=1
 
 &INFO.ADMIN #rdesc=lmax(iter(PARENT LOCK THEME FACTION,if(u(INFO.ADMIN.%i0,%0,%1),1[ibreak()],0)))
 &INFO.ADMIN.PARENT #rdesc=u(parent(%!)/INFO.ADMIN,%0,%1)

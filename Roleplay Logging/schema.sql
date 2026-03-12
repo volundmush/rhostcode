@@ -176,7 +176,7 @@ CREATE TABLE IF NOT EXISTS channel (
 -- channel type is always 0 except for 3 and 4 where it differentiates between Channels.
 
 CREATE OR REPLACE VIEW channel_view AS
-    SELECT c.channel_id,c.channel_name,c.channel_objid,c.channel_category,
+    SELECT c.channel_id,c.channel_name,c.channel_objid,c.channel_category,c.channel_active,
            CASE c.channel_category
                WHEN 0 THEN 'Action'
                WHEN 1 THEN 'OOC'
@@ -208,7 +208,7 @@ CREATE TABLE IF NOT EXISTS pose (
 CREATE OR REPLACE VIEW pose_view AS
        SELECT p.pose_id,p.pose_is_deleted,p.pose_date_created,UNIX_TIMESTAMP(p.pose_date_created) AS pose_date_created_secs,
               p.pose_text,
-              c.channel_id,c.channel_category,c.channel_category_name,c.channel_name,
+              c.channel_id,c.channel_category,c.channel_category_name,c.channel_name,c.channel_objid,
               a.*
            FROM pose AS p
        LEFT JOIN channel_view AS c ON p.channel_id = c.channel_id
